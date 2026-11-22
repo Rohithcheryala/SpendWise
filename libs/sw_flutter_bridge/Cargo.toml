@@ -1,0 +1,11 @@
+[package]
+name = "sw_flutter_bridge"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+sw_core = { path = "../sw_core" }

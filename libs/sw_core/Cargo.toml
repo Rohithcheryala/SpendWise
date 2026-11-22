@@ -1,0 +1,17 @@
+[package]
+name = "sw_core"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "mylib"
+crate-type = ["cdylib", "staticlib"]
+
+[build-targets]
+android = "arm64-v8a,armeabi-v7a"
+
+[dependencies]
+jiff = "0.2.39"
+serde = { version = "1.0.229", features = ["derive"] }
+uuid = { version = "1.29.1", features = ["v4"] }
+flutter_rust_bridge = "2.13"
