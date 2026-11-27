@@ -52,6 +52,7 @@ impl<T: Clone> Rule<T> {
         }
     }
 
+    // TODO: make it accepts str->Ctx
     pub fn when(cond: fn(&str) -> bool, value: T) -> Self {
         Self::Fixed { cond, value }
     }

@@ -1,0 +1,2 @@
+cd apps/mobile;
+flutter_rust_bridge_codegen generate

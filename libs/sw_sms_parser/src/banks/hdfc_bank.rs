@@ -778,6 +778,8 @@ fn hdfc_txn_type_rules() -> Vec<Rule<TxnType>> {
 pub fn bank() -> Bank {
     Bank {
         name: "HDFC",
+        currency: "INR",
+        is_mobile_wallet: false,
         can_handle: hdfc_can_handle,
         txn_type_rules: hdfc_txn_type_rules(),
         merchant_rules: hdfc_merchant_rules(),
