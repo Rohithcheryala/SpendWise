@@ -3,8 +3,9 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::{
+    bank::TxnType::Credit,
     regex_patterns,
-    rule::{Ctx, Rule},
+    rule::{Ctx, Rule, first},
     utils::StringExt,
 };
 
@@ -21,10 +22,28 @@ pub struct Bank {
     pub account_last4_rules: Vec<Rule<String>>,
     pub reference_rules: Vec<Rule<String>>,
     pub balance_rules: Vec<Rule<f64>>,
+    pub avalable_limit_rules: Vec<Rule<f64>>,
+}
+
+pub struct ParsedTransaction {
+    pub amount: Decimal,
+    pub txn_type: TxnType,
+    pub merchant: Option<String>,
+    pub reference: Option<String>,
+    pub account_last4: Option<String>,
+    pub balance: Option<Decimal>,
+    pub available_limit: Option<Decimal>,
+    pub message_body: String,
+    pub sender: String,
+    pub timestamp: i64,
+    pub bank_name: String,
+    pub currency: String,
+    pub is_from_card: bool,
+    pub is_mobile_wallet: bool,
 }
 
 pub type Decimal = f64;
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum TxnType {
     Debit,
     Credit,
@@ -33,6 +52,58 @@ pub enum TxnType {
     Income,
 }
 
+pub fn parse_default(
+    bank: &Bank,
+    message: &str,
+    sender: &str,
+    ts: &str,
+) -> Option<ParsedTransaction> {
+    let msg_ctx = Ctx {
+        msg: message,
+        lower: &message.to_lowercase(),
+        sender,
+        ts: ts.parse::<i64>().expect("Fix this conversion"),
+    };
+
+    if !(bank.is_txn)(message) {
+        return None;
+    }
+
+    // MUST HAVE FIELDS
+    let amount = first(&bank.amount_rules, &msg_ctx)?;
+    let txn_type = first(&bank.txn_type_rules, &msg_ctx)?;
+
+    // OPTIONAL FIELDS
+    let available_limit = if txn_type == Credit {
+        first(&bank.avalable_limit_rules, &msg_ctx)
+    } else {
+        None
+    };
+
+    let raw_account_last4 = first(&bank.account_last4_rules, &msg_ctx);
+    let safe_account_last4 = raw_account_last4.map(|raw| last4_digits(&raw).unwrap_or(raw));
+
+    let merchant = first(&bank.merchant_rules, &msg_ctx);
+    let reference = first(&bank.reference_rules, &msg_ctx);
+    let balance = first(&bank.balance_rules, &msg_ctx);
+
+    Some(ParsedTransaction {
+        amount,
+        txn_type,
+        merchant,
+        reference,
+        account_last4: safe_account_last4,
+        balance,
+        available_limit,
+        message_body: message.to_string(),
+        sender: sender.to_string(),
+        timestamp: msg_ctx.ts,
+        bank_name: bank.name.to_string(),
+        currency: bank.currency.to_string(),
+        is_from_card: detect_is_card(&msg_ctx),
+        is_mobile_wallet: false,
+    })
+}
 pub fn amount_rules_default() -> Vec<Rule<Decimal>> {
     // TODO: fix duplication
     Vec::from([

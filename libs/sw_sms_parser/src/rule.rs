@@ -85,3 +85,7 @@ impl<T: Clone> Rule<T> {
         }
     }
 }
+
+pub fn first<T: Clone>(rules: &[Rule<T>], ctx: &Ctx) -> Option<T> {
+    rules.iter().find_map(|r| r.extract(ctx))
+}

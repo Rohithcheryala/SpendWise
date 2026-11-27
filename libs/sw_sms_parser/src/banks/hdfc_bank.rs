@@ -789,5 +789,6 @@ pub fn bank() -> Bank {
         balance_rules: hdfc_balance_rules(),
         is_txn: is_transaction_default,
         is_investment_txn: todo!(),
+        avalable_limit_rules: todo!(),
     }
 }
