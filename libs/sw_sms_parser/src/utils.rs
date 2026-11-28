@@ -1,3 +1,5 @@
+use std::error::Error;
+
 use regex::Regex;
 
 pub(crate) fn find_ignore_ascii_case(haystack: &str, needle: &str) -> Option<usize> {
@@ -12,6 +14,14 @@ pub(crate) fn contains_ignore_ascii_case(haystack: &str, needle: &str) -> bool {
         .as_bytes()
         .windows(needle.len())
         .any(|w| w.eq_ignore_ascii_case(needle.as_bytes()))
+}
+
+pub fn timei64(input: &str) -> Result<i64, Box<dyn Error>> {
+    let timestamp: i64 = jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M:%S", input)?
+        .to_zoned(jiff::tz::TimeZone::UTC)?
+        .timestamp()
+        .as_second();
+    Ok(timestamp)
 }
 
 enum Condition {

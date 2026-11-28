@@ -76,7 +76,7 @@ impl<T: Clone> Rule<T> {
             }
             Rule::Custom(f) => f(ctx.msg),
             Rule::Fixed { cond, value } => {
-                if cond(ctx.msg) {
+                if cond(ctx.lower) {
                     Some(value.clone())
                 } else {
                     None

@@ -28,8 +28,11 @@ All bank parsers are expected to implement `BankParserTrait`.
 
 ## Current Status
 
-| Bank | Amount | Merchant | Txn Type | Reference | Account | Balance | Available Limit | Currency |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **HDFC** | ✅ | 🔄 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| Bank | Amount | Merchant | Txn Type | Reference | Account | Balance | Available Limit | Currency | Tests |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Default** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **HDFC** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **AXIS** | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| **SBI**  | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 **Legend:** ✅ Completed · 🔄 In progress · ⬜ Pending

@@ -6,7 +6,7 @@ use crate::{
     bank::TxnType::Credit,
     regex_patterns,
     rule::{Ctx, Rule, first},
-    utils::StringExt,
+    utils::{StringExt, timei64},
 };
 
 pub struct Bank {
@@ -43,7 +43,7 @@ pub struct ParsedTransaction {
 }
 
 pub type Decimal = f64;
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum TxnType {
     Debit,
     Credit,
@@ -62,7 +62,7 @@ pub fn parse_default(
         msg: message,
         lower: &message.to_lowercase(),
         sender,
-        ts: ts.parse::<i64>().expect("Fix this conversion"),
+        ts: timei64(ts).unwrap(),
     };
 
     if !(bank.is_txn)(message) {
@@ -101,7 +101,7 @@ pub fn parse_default(
         bank_name: bank.name.to_string(),
         currency: bank.currency.to_string(),
         is_from_card: detect_is_card(&msg_ctx),
-        is_mobile_wallet: false,
+        is_mobile_wallet: bank.is_mobile_wallet,
     })
 }
 pub fn amount_rules_default() -> Vec<Rule<Decimal>> {
@@ -339,14 +339,14 @@ pub fn is_transaction_default(message: &str) -> bool {
         || lower.contains("paid")
 }
 
-pub fn reference_rules_default(message: &str) -> Vec<Rule<String>> {
+pub fn reference_rules_default() -> Vec<Rule<String>> {
     Vec::from([
         Rule::pattern(
             (r"(?i)(?:Ref|Reference|Txn|Transaction)(?:\s+No)?[:]\s+([A-Z0-9]+)"),
             "-1",
             |r, _| Some(r.to_string()),
         ),
-        Rule::pattern((r"(?i)UPI[:]\s+([0-9]+)"), "-1", |r, _| Some(r.to_string())),
+        Rule::pattern((r"(?i)UPI[:\s]+([0-9]+)"), "-1", |r, _| Some(r.to_string())),
         Rule::pattern(
             (r"(?i)Reference\s+Number[:\s]+([A-Z0-9]+)"),
             "-1",
@@ -405,7 +405,7 @@ pub fn is_valid_account_last4(l: &str, msg: &str) -> bool {
     })
 }
 
-pub fn account_last4_rules_default(message: &str) -> Vec<Rule<String>> {
+pub fn account_last4_rules_default() -> Vec<Rule<String>> {
     fn process(c: &str, ctx: &Ctx) -> Option<String> {
         let last4_num = last4_digits(c)?;
 
@@ -414,18 +414,22 @@ pub fn account_last4_rules_default(message: &str) -> Vec<Rule<String>> {
         }
         None
     }
+    /*
+            val CARD_WITH_MASK = Regex("""Card\s+(\S+)""", RegexOption.IGNORE_CASE)
+    */
     Vec::from([
         Rule::pattern(
             r"(?i)(?:A/c|Account|Acct)(?:\s+No)?\.?\s+(\S+)",
             "-1",
             process,
         ),
+        Rule::pattern(r"(?i)Card\s+(\S+)", "-1", process),
         Rule::pattern(
             r"(?i)(?:ending|ends with|ending with)\s+(\d{4})",
             "-1",
             process,
         ),
-        Rule::pattern(r"(?i)(?<![/])AC\s+(\S+)", "-1", process),
+        Rule::pattern(r"(?i)(?:^|[^/])AC\s+(\S+)", "-1", process),
         Rule::pattern(r"(?i)(?:debit|credit)\s+card\s+(\S+)", "-1", process),
         Rule::pattern(
             r"(?i)Your\s+(?:a/c|account|acct|card|#)\s*(\S+)",

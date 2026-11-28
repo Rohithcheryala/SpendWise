@@ -1,7 +1,9 @@
 use crate::{
     bank::{
-        Bank, Decimal, TxnType, amount_rules_default, default_clean_merchant2,
-        is_investment_transaction_default, is_transaction_default,
+        Bank, Decimal, TxnType, account_last4_rules_default, amount_rules_default,
+        available_limit_rules_default, balance_rules_default, default_clean_merchant2,
+        is_investment_transaction_default, is_transaction_default, merchant_rules_default,
+        reference_rules_default,
     },
     rule::Rule,
     utils::{StringExt, contains_ignore_ascii_case, find_ignore_ascii_case},
@@ -537,6 +539,21 @@ fn hdfc_merchant_rules() -> Vec<Rule<String>> {
                 None
             },
         ),
+        // Pattern 0: NEFT/RTGS credit - "for NEFT Cr-IFSCCODE-COMPANY NAME-BENEFICIARY-REF"
+        Rule::pattern_if(
+            |m| m.msg.contains_any_ignore_case(&["NEFT", "RTGS"]),
+            r"(?i)(?:NEFT|RTGS)\s+Cr-[A-Z]{4}0[A-Z0-9]{6}-([^-]+)",
+            "-1",
+            |s, _| {
+                default_clean_merchant2(s).and_then(|s| {
+                    if s.chars().all(|c| c.is_ascii_digit()) {
+                        None
+                    } else {
+                        Some(s)
+                    }
+                })
+            },
+        ),
         // Pattern 1: Salary credit - "for XXXXX-ABC-XYZ MONTH SALARY-COMPANY NAME"
         Rule::pattern_if(
             |m| m.msg.contains_any_ignore_case(&["SALARY", "deposited"]),
@@ -647,6 +664,9 @@ fn hdfc_merchant_rules() -> Vec<Rule<String>> {
             |s, _| default_clean_merchant2(s),
         ),
     ])
+    .into_iter()
+    .chain(merchant_rules_default())
+    .collect()
 }
 
 fn hdfc_reference_rules() -> Vec<Rule<String>> {
@@ -665,6 +685,9 @@ fn hdfc_reference_rules() -> Vec<Rule<String>> {
             |s, _| Some(s.to_string()),
         ),
     ])
+    .into_iter()
+    .chain(reference_rules_default())
+    .collect()
 }
 
 fn extract_last4_digits(raw: &str) -> Option<String> {
@@ -711,6 +734,9 @@ fn hdfc_account_last4_rules() -> Vec<Rule<String>> {
             extract_last4_digits(s)
         }),
     ])
+    .into_iter()
+    .chain(account_last4_rules_default())
+    .collect()
 }
 
 fn hdfc_balance_rules() -> Vec<Rule<Decimal>> {
@@ -734,10 +760,97 @@ fn hdfc_balance_rules() -> Vec<Rule<Decimal>> {
             s.trim().replace(",", "").parse::<Decimal>().ok()
         }),
     ])
+    .into_iter()
+    .chain(balance_rules_default())
+    .collect()
 }
 
 fn hdfc_is_investment_transaction(lower_message: &str) -> bool {
     is_investment_transaction_default(lower_message)
+}
+
+pub fn hdfc_is_transaction_message(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+
+    // Skip E-Mandate notifications
+    if lower.contains("e-mandate")
+        || lower.contains("upi-mandate")
+        || (lower.contains("mandate") && lower.contains("successfully created"))
+    {
+        return false;
+    }
+
+    // Skip future debit notifications
+    if lower.contains("will be debited")
+        || lower.contains("mandate set for")
+        || (lower.contains("upcoming") && lower.contains("mandate"))
+    {
+        return false;
+    }
+
+    // Skip NACH mandate processing notifications
+    if lower.contains("nach mandate")
+        && lower.contains("received")
+        && lower.contains("for processing")
+    {
+        return false;
+    }
+
+    // Skip bill alert notifications
+    if lower.contains("bill alert") || (lower.contains("bill") && lower.contains("is due on")) {
+        return false;
+    }
+
+    // Check for payment alerts (current transactions)
+    if lower.contains("payment alert") && !lower.contains("will be") {
+        return true;
+    }
+
+    // Skip payment request messages
+    if lower.contains("has requested")
+        || lower.contains("payment request")
+        || lower.contains("to pay, download")
+        || lower.contains("collect request")
+        || lower.contains("ignore if already paid")
+    {
+        return false;
+    }
+
+    // Skip credit card payment confirmations
+    if lower.contains("received towards your credit card") {
+        return false;
+    }
+
+    // Skip credit card payment credited notifications
+    if lower.contains("payment") && lower.contains("credited to your card") {
+        return false;
+    }
+
+    // Skip OTP and promotional messages
+    if lower.contains("otp")
+        || lower.contains("one time password")
+        || lower.contains("verification code")
+        || lower.contains("offer")
+        || lower.contains("discount")
+        || lower.contains("cashback offer")
+        || lower.contains("win ")
+    {
+        return false;
+    }
+
+    // HDFC specific transaction keywords
+    lower.contains("debited")
+        || lower.contains("credited")
+        || lower.contains("withdrawn")
+        || lower.contains("deposited")
+        || lower.contains("spent")
+        || lower.contains("received")
+        || lower.contains("transferred")
+        || lower.contains("paid")
+        || lower.contains("sent")
+        || lower.contains("deducted")
+        || lower.contains("txn")
+        || lower.contains("refund")
 }
 
 #[rustfmt::skip]
@@ -777,7 +890,7 @@ fn hdfc_txn_type_rules() -> Vec<Rule<TxnType>> {
 
 pub fn bank() -> Bank {
     Bank {
-        name: "HDFC",
+        name: "HDFC Bank",
         currency: "INR",
         is_mobile_wallet: false,
         can_handle: hdfc_can_handle,
@@ -787,8 +900,8 @@ pub fn bank() -> Bank {
         reference_rules: hdfc_reference_rules(),
         account_last4_rules: hdfc_account_last4_rules(),
         balance_rules: hdfc_balance_rules(),
-        is_txn: is_transaction_default,
-        is_investment_txn: todo!(),
-        avalable_limit_rules: todo!(),
+        is_txn: hdfc_is_transaction_message,
+        is_investment_txn: hdfc_is_investment_transaction,
+        avalable_limit_rules: available_limit_rules_default(),
     }
 }
