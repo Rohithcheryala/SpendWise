@@ -426,9 +426,6 @@ pub fn account_last4_rules_default() -> Vec<Rule<String>> {
         }
         None
     }
-    /*
-            val CARD_WITH_MASK = Regex("""Card\s+(\S+)""", RegexOption.IGNORE_CASE)
-    */
     Vec::from([
         Rule::pattern(
             r"(?i)(?:A/c|Account|Acct)(?:\s+No)?\.?\s+(\S+)",
