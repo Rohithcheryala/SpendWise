@@ -454,32 +454,32 @@ pub fn balance_rules_default() -> Vec<Rule<Decimal>> {
         Rule::pattern(
             r"(?i)(?:Bal|Balance|Avl Bal|Available Balance)[:\s]+Rs\.?\s*([0-9,]+(?:\.\d{2})?)",
             "-1",
-            |a, _| a.parse::<Decimal>().ok(),
+            |a, _| a.replace(",", "").parse::<Decimal>().ok(),
         ),
         Rule::pattern(
             r"(?i)(?:Bal|Balance|Avl Bal|Available Balance)[:\s]+INR\s*([0-9,]+(?:\.\d{2})?)",
             "-1",
-            |a, _| a.parse::<Decimal>().ok(),
+            |a, _| a.replace(",", "").parse::<Decimal>().ok(),
         ),
         Rule::pattern(
             r"(?i)(?:Bal|Balance|Avl Bal|Available Balance)[:\s]+₹\s*([0-9,]+(?:\.\d{2})?)",
             "-1",
-            |a, _| a.parse::<Decimal>().ok(),
+            |a, _| a.replace(",", "").parse::<Decimal>().ok(),
         ),
         Rule::pattern(
             r"(?i)(?:Bal|Balance|Avl Bal|Available Balance)[:\s]+([0-9,]+(?:\.\d{2})?)",
             "-1",
-            |a, _| a.parse::<Decimal>().ok(),
+            |a, _| a.replace(",", "").parse::<Decimal>().ok(),
         ),
         Rule::pattern(
             r"(?i)(?:Updated Balance|Remaining Balance)[:\s]+Rs\.?\s*([0-9,]+(?:\.\d{2})?)",
             "-1",
-            |a, _| a.parse::<Decimal>().ok(),
+            |a, _| a.replace(",", "").parse::<Decimal>().ok(),
         ),
         Rule::pattern(
             r"(?i)(?:Updated Balance|Remaining Balance)[:\s]+INR\s*([0-9,]+(?:\.\d{2})?)",
             "-1",
-            |a, _| a.parse::<Decimal>().ok(),
+            |a, _| a.replace(",", "").parse::<Decimal>().ok(),
         ),
     ])
 }
