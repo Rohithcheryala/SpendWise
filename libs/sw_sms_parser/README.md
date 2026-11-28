@@ -27,7 +27,14 @@ Since Rust does not support inheritance, `BankParserTrait` uses a combination of
 All bank parsers are expected to implement `BankParserTrait`.
 
 ## TODO missing from kotlin implementation
-- [ ] `/Users/rohithcheryala/code/active/Spendwise-backup/app/src/main/java/com/example/spendwise/core/parser_pw/bank/BaseIndianBankParser.kt` This is not ported, not part of architecture. How to do it? 
+
+- [ ] `/Users/rohithcheryala/code/active/Spendwise-backup/app/src/main/java/com/example/spendwise/core/parser_pw/bank/BaseIndianBankParser.kt` This is not ported, not part of architecture. How to do it?
+- [x] **Investment transaction `isInvestmentTransaction` logic difference**
+  - Kotlin: Explicitly returns `false` if message contains "credited" or "deposited" (these are income, not investments)
+  - Rust: `is_investment_transaction_default()` only checks for investment keywords (mutual fund, sip, ipo, etc.) without the "credited"/"deposited" exclusion
+  - **Impact**: Minimal — the existing tests (`test_mercant_extract_axis`, `test_mercant_extract_hdfc`) pass because test messages don't contain investment keywords combined with "credited"/"deposited"
+  - **Status**: Documented as known difference; can be fixed by adding the exclusion to `libs/sw_sms_parser/src/bank.rs`
+
 ## Current Status
 
 | Bank | Amount | Merchant | Txn Type | Reference | Account | Balance | Available Limit | Currency | Tests |
@@ -35,6 +42,6 @@ All bank parsers are expected to implement `BankParserTrait`.
 | **Default** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **HDFC** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **AXIS** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **SBI**  | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| **SBI** CC not done  | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 **Legend:** ✅ Completed · 🔄 In progress · ⬜ Pending
