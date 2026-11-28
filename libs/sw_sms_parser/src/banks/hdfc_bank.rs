@@ -2,8 +2,8 @@ use crate::{
     bank::{
         Bank, Decimal, TxnType, account_last4_rules_default, amount_rules_default,
         available_limit_rules_default, balance_rules_default, default_clean_merchant2,
-        is_investment_transaction_default, is_transaction_default, merchant_rules_default,
-        reference_rules_default,
+        extract_last4_digits_default, is_investment_transaction_default, is_transaction_default,
+        merchant_rules_default, reference_rules_default,
     },
     rule::Rule,
     utils::{StringExt, contains_ignore_ascii_case, find_ignore_ascii_case},
@@ -460,13 +460,22 @@ impl BankParserTrait for HDFCBank {
     }
 }
 */
+
+pub const HDFC_SENDERS: [&str; 4] = ["HDFCBK", "HDFCBANK", "HDFC", "HDFCB"];
+pub static DLT_REGEX_PATTERNS: LazyLock<[Regex; 4]> = LazyLock::new(|| {
+    [
+        Regex::new(r"^[A-Z]{2}-HDFCBK.*$").unwrap(),
+        Regex::new(r"^[A-Z]{2}-HDFC.*$").unwrap(),
+        Regex::new(r"^HDFC-[A-Z]+$").unwrap(),
+        Regex::new(r"^[A-Z]{2}-HDFCB.*$").unwrap(),
+    ]
+});
+
 fn hdfc_can_handle(sender: &str) -> bool {
     let sender = sender.to_ascii_uppercase();
 
-    HDFC::HDFC_SENDERS.contains(&sender.as_str())
-        || HDFC::DLT_REGEX_PATTERNS
-            .iter()
-            .any(|re| re.is_match(&sender))
+    HDFC_SENDERS.contains(&sender.as_str())
+        || DLT_REGEX_PATTERNS.iter().any(|re| re.is_match(&sender))
 }
 
 fn hdfc_merchant_rules() -> Vec<Rule<String>> {
@@ -690,17 +699,6 @@ fn hdfc_reference_rules() -> Vec<Rule<String>> {
     .collect()
 }
 
-fn extract_last4_digits(raw: &str) -> Option<String> {
-    let digits: String = raw.chars().filter(|c| c.is_ascii_digit()).collect();
-    let last4 = &digits[digits.len().saturating_sub(4)..];
-
-    if last4.len() >= 3 {
-        Some(last4.to_string())
-    } else {
-        None
-    }
-}
-
 fn hdfc_account_last4_rules() -> Vec<Rule<String>> {
     // TODO: add comments for patterns
     Vec::from([
@@ -714,24 +712,24 @@ fn hdfc_account_last4_rules() -> Vec<Rule<String>> {
         ),
         // Pattern for "BLOCK DC ####" format — already exactly 4 digits
         Rule::pattern(r"(?i)HDFC\s+Bank\s+([X\*]+\d{3,6})", "-1", |s, _| {
-            extract_last4_digits(s)
+            extract_last4_digits_default(s)
         }),
         // TODO: add samples
         Rule::pattern(
             r"(?i)deposited\s+in\s+(?:HDFC\s+Bank\s+)?A/c\s+(?:XX+)?(\d{3,6})",
             "-1",
-            |s, _| extract_last4_digits(s),
+            |s, _| extract_last4_digits_default(s),
         ),
         Rule::pattern(
             r"(?i)from\s+(?:HDFC\s+Bank\s+)?A/c\s+(?:XX+)?(\d{3,6})",
             "-1",
-            |s, _| extract_last4_digits(s),
+            |s, _| extract_last4_digits_default(s),
         ),
         Rule::pattern(r"(?i)HDFC\s+Bank\s+A/c\s+(\d{3,6})", "-1", |s, _| {
-            extract_last4_digits(s)
+            extract_last4_digits_default(s)
         }),
         Rule::pattern(r"(?i)A/c\s+(?:XX+)(\d{3,4})", "-1", |s, _| {
-            extract_last4_digits(s)
+            extract_last4_digits_default(s)
         }),
     ])
     .into_iter()

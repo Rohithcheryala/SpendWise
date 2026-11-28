@@ -95,15 +95,15 @@ pub mod cleaning {
 pub mod HDFC {
     use super::*;
 
-    pub const HDFC_SENDERS: [&str; 4] = ["HDFCBK", "HDFCBANK", "HDFC", "HDFCB"];
-    pub static DLT_REGEX_PATTERNS: LazyLock<[Regex; 4]> = LazyLock::new(|| {
-        [
-            Regex::new(r"^[A-Z]{2}-HDFCBK.*$").unwrap(),
-            Regex::new(r"^[A-Z]{2}-HDFC.*$").unwrap(),
-            Regex::new(r"^HDFC-[A-Z]+$").unwrap(),
-            Regex::new(r"^[A-Z]{2}-HDFCB.*$").unwrap(),
-        ]
-    });
+    // pub const HDFC_SENDERS: [&str; 4] = ["HDFCBK", "HDFCBANK", "HDFC", "HDFCB"];
+    // pub static DLT_REGEX_PATTERNS: LazyLock<[Regex; 4]> = LazyLock::new(|| {
+    //     [
+    //         Regex::new(r"^[A-Z]{2}-HDFCBK.*$").unwrap(),
+    //         Regex::new(r"^[A-Z]{2}-HDFC.*$").unwrap(),
+    //         Regex::new(r"^HDFC-[A-Z]+$").unwrap(),
+    //         Regex::new(r"^[A-Z]{2}-HDFCB.*$").unwrap(),
+    //     ]
+    // });
     pub static TXN_AT_PATTERN: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?is)At\s+(?P<merchant>.+?)\s*(?:by\s+UPI|on\s+\d|$)").unwrap()
     });

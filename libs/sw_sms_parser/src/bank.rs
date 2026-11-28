@@ -167,6 +167,7 @@ pub fn clean_merchant_default(merchant: &str) -> String {
     result.trim().to_string()
 }
 
+/// Checks empty case also
 pub fn default_clean_merchant2(merchant: &str) -> Option<String> {
     if merchant.is_empty() {
         return None;
@@ -200,7 +201,7 @@ pub fn extract_currency(message: &str) -> Option<String> {
 }
 
 #[rustfmt::skip]
-pub fn txn_type_rules_default(message: &str) -> Vec<Rule<TxnType>> {
+pub fn txn_type_rules_default() -> Vec<Rule<TxnType>> {
     let when = Rule::when;
 
     Vec::from([
@@ -403,6 +404,17 @@ pub fn is_valid_account_last4(l: &str, msg: &str) -> bool {
             gap.chars().count() <= 25 && !gap.contains('\n')
         })
     })
+}
+
+pub fn extract_last4_digits_default(raw: &str) -> Option<String> {
+    let digits: String = raw.chars().filter(|c| c.is_ascii_digit()).collect();
+    let last4 = &digits[digits.len().saturating_sub(4)..];
+
+    if last4.len() >= 3 {
+        Some(last4.to_string())
+    } else {
+        None
+    }
 }
 
 pub fn account_last4_rules_default() -> Vec<Rule<String>> {
