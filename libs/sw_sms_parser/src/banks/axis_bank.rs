@@ -240,7 +240,7 @@ fn axis_available_limit_rules() -> Vec<Rule<Decimal>> {
 
 pub fn bank() -> Bank {
     Bank {
-        name: "AXIS Bank",
+        name: "Axis Bank",
         currency: "INR",
         is_mobile_wallet: false,
         can_handle: axis_can_handle,

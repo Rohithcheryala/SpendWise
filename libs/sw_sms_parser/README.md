@@ -26,13 +26,15 @@ Since Rust does not support inheritance, `BankParserTrait` uses a combination of
 
 All bank parsers are expected to implement `BankParserTrait`.
 
+## TODO missing from kotlin implementation
+- [ ] `/Users/rohithcheryala/code/active/Spendwise-backup/app/src/main/java/com/example/spendwise/core/parser_pw/bank/BaseIndianBankParser.kt` This is not ported, not part of architecture. How to do it? 
 ## Current Status
 
 | Bank | Amount | Merchant | Txn Type | Reference | Account | Balance | Available Limit | Currency | Tests |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Default** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **HDFC** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **AXIS** | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| **AXIS** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **SBI**  | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 **Legend:** ✅ Completed · 🔄 In progress · ⬜ Pending
