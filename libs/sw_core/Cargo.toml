@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [lib]
-name = "mylib"
-crate-type = ["cdylib", "staticlib"]
+name = "sw_core"
+crate-type = ["rlib", "cdylib", "staticlib"]
 
 [build-targets]
 android = "arm64-v8a,armeabi-v7a"

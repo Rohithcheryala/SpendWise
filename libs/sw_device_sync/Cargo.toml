@@ -6,13 +6,13 @@ edition = "2024"
 [build-targets]
 android = "arm64-v8a,armeabi-v7a"
 
-# [[bin]]
-# name = "server"
-# path = "src/server.rs"
-# 
-# [[bin]]
-# name = "client"
-# path = "src/client.rs"
+[[bin]]
+name = "server"
+path = "src/external/server.rs"
+
+[[bin]]
+name = "client"
+path = "src/external/client.rs"
 
 [dependencies]
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "net", "time", "sync", "io-util", "io-std"] }
@@ -26,6 +26,8 @@ tracing = "0.1"
 futures-channel = "0.3.34"
 futures-util = "0.3.34"
 rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+thiserror = "2.0.21"
+sw_core = {path = "../sw_core"}
 
 [lib]
 name = "sw_device_sync"

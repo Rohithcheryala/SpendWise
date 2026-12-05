@@ -3,10 +3,9 @@ use tokio::{
     io::{AsyncRead, AsyncWrite},
     sync::mpsc,
 };
-use tokio_tungstenite::{
-    WebSocketStream,
-    tungstenite::{Error, Message},
-};
+use tokio_tungstenite::{WebSocketStream, tungstenite::Error};
+
+use crate::AppMessage;
 
 pub struct Connection<S> {
     ws_stream: WebSocketStream<S>,
@@ -24,18 +23,18 @@ where
 {
     pub async fn run(
         self,
-        mut outgoing: mpsc::Receiver<Message>,
-        incoming: mpsc::Sender<Message>,
+        mut outgoing: mpsc::Receiver<AppMessage>,
+        incoming: mpsc::Sender<AppMessage>,
     ) -> Result<(), Error> {
         let (mut write, mut read) = self.ws_stream.split();
 
         loop {
             tokio::select! {
                 // Application -> WebSocket
-                message = outgoing.recv() => {
-                    match message {
-                        Some(message) => {
-                            write.send(message).await?;
+                app_message = outgoing.recv() => {
+                    match app_message {
+                        Some(app_message) => {
+                          write.send(app_message.try_into().map_err(|e:serde_json::Error|Error::Utf8(e.to_string()))?).await?;
                         }
                         None => break,
                     }
@@ -49,7 +48,7 @@ where
                                 break;
                             }
 
-                            if incoming.send(message).await.is_err() {
+                            if incoming.send(message.try_into().map_err(|e: serde_json::Error| Error::Utf8(e.to_string()))?).await.is_err() {
                                 break;
                             }
                         }

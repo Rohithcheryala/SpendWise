@@ -3539,6 +3539,8 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sw_core",
+ "thiserror 2.0.21",
  "tokio",
  "tokio-tungstenite",
  "tracing",
