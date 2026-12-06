@@ -2,16 +2,56 @@ use serde::{Deserialize, Serialize};
 use sw_core::category::{GetAllCategoriesRequest, GetAllCategoriesResponse};
 use tokio_tungstenite::tungstenite::{self, Message};
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, PartialEq, PartialOrd, Eq, Ord, Hash, Clone)]
 pub struct UuidString(pub String);
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum WireMessage {
-    Request { id: UuidString, message: AppMessage },
-    Response { id: UuidString, message: AppMessage },
+    Request {
+        id: UuidString,
+        message: AppRequest,
+    },
+    Response {
+        id: UuidString,
+        message: AppResponse,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub enum AppRequest {
+    GetAllCategories(GetAllCategoriesRequest),
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub enum AppResponse {
+    GetAllCategories(GetAllCategoriesResponse),
+}
+
+impl WireMessage {
+    pub fn request(id: UuidString, message: AppRequest) -> Self {
+        Self::Request { id, message }
+    }
+
+    pub fn response(id: UuidString, message: AppResponse) -> Self {
+        Self::Response { id, message }
+    }
+
+    pub fn get_id(&self) -> UuidString {
+        match self {
+            WireMessage::Request { id, message: _ } => id.clone(),
+            WireMessage::Response { id, message: _ } => id.clone(),
+        }
+    }
+
+    // pub fn get_message(&self) -> AppMessage {
+    //     match self {
+    //         WireMessage::Request { id, message } => message.clone(),
+    //         WireMessage::Response { id, message } => message.clone(),
+    //     }
+    // }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum AppMessage {
     GetAllCategories(GetAllCategoriesRequest),
     GetAllCategoriesResponse(GetAllCategoriesResponse),
@@ -74,34 +114,3 @@ pub enum SyncError {
     #[error("timeout error")]
     Timeout,
 }
-// #[derive(Serialize, Deserialize, Debug)]
-// pub enum Msg {
-//     Hello { device_name: String },
-//     Echo(String),
-//     Bye,
-//     Tick(i32),
-//     Tock(i32),
-// }
-//
-// pub fn encode(msg: &Msg) -> Message {
-//     Message::text(serde_json::to_string(msg).unwrap())
-// }
-//
-// pub fn decode(text: &str) -> Result<Msg, SyncError> {
-//     let val: Msg = serde_json::from_str(text).map_err(|e| SyncError::BadMessage(e))?;
-//     Ok(val)
-// }
-//
-// pub async fn recv<S>(read: &mut S) -> Result<Option<Msg>, SyncError>
-// where
-//     S: Stream<Item = Result<Message, tungstenite::Error>> + Unpin,
-// {
-//     while let Some(m) = read.next().await {
-//         match m? {
-//             Message::Text(t) => return Ok(Some(decode(&t)?)),
-//             Message::Close(_) => return Ok(None),
-//             _ => {} // ping/pong/binary: skip
-//         }
-//     }
-//     Ok(None)
-// }

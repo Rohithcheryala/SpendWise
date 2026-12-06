@@ -1,40 +1,39 @@
 use std::error::Error;
 
 use sw_core::category::get_all_categories;
-use sw_device_sync::protocol::{AppMessage, WireMessage};
+use sw_device_sync::protocol::{AppRequest, AppResponse, WireMessage};
+use tokio_tungstenite::tungstenite;
 
 // run on laptop
+// server.rs
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    let mut sh = sw_device_sync::new_server::listen("127.0.0.1:9001").await?;
+    let sh = sw_device_sync::new_server::listen("127.0.0.1:9001").await?;
 
-    loop {
-        let x = sh.receive().await;
-        match x {
-            Ok(val) => {
-                let resp = server_process(val).await;
-                sh.send(resp).await?
-            }
-            Err(e) => {
-                println!("got Err: {e} --- Exiting");
-                break;
-            }
+    let handler_connection = sh.clone();
+
+    tokio::spawn(async move {
+        while let Some(request) = handler_connection.next_request().await {
+            let response = process_request(&request).await?;
+
+            handler_connection.respond(request, response).await?;
         }
-    }
+
+        Ok::<(), tokio_tungstenite::tungstenite::Error>(())
+    });
+    std::future::pending::<()>().await;
     Ok(())
 }
 
-async fn server_process(wire_message: WireMessage) -> WireMessage {
+async fn process_request(wire_message: &WireMessage) -> Result<AppResponse, tungstenite::Error> {
     match wire_message {
         WireMessage::Request { id, message } => match message {
-            AppMessage::GetAllCategories(get_all_categories_request) => WireMessage::Response {
-                id,
-                message: AppMessage::GetAllCategoriesResponse(
-                    get_all_categories(get_all_categories_request).await,
-                ),
-            },
-            AppMessage::GetAllCategoriesResponse(get_all_categories_response) => todo!(),
+            AppRequest::GetAllCategories(get_all_categories_request) => {
+                Ok(AppResponse::GetAllCategories(
+                    get_all_categories(get_all_categories_request.clone()).await,
+                ))
+            }
         },
-        WireMessage::Response { id, message } => todo!(),
+        WireMessage::Response { id, message } => unimplemented!("THIS SHOULDNT REACH IDEALLY!!!"),
     }
 }

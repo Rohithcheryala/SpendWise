@@ -1,11 +1,11 @@
 // new_server.rs
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::TcpListener;
 use tokio_tungstenite::{accept_async, tungstenite::Error};
 
 use crate::new_connection::NewConnection;
 
 /// This is used by laptop
-pub async fn listen(addr: &str) -> Result<NewConnection<TcpStream>, Error> {
+pub async fn listen(addr: &str) -> Result<NewConnection, Error> {
     let listener = TcpListener::bind(addr).await?;
 
     let (stream, _) = match listener.accept().await {
