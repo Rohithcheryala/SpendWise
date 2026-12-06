@@ -42,42 +42,6 @@ impl WireMessage {
             WireMessage::Response { id, message: _ } => id.clone(),
         }
     }
-
-    // pub fn get_message(&self) -> AppMessage {
-    //     match self {
-    //         WireMessage::Request { id, message } => message.clone(),
-    //         WireMessage::Response { id, message } => message.clone(),
-    //     }
-    // }
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub enum AppMessage {
-    GetAllCategories(GetAllCategoriesRequest),
-    GetAllCategoriesResponse(GetAllCategoriesResponse),
-}
-
-impl TryFrom<AppMessage> for Message {
-    type Error = serde_json::Error;
-
-    fn try_from(value: AppMessage) -> Result<Self, Self::Error> {
-        let json = serde_json::to_string(&value)?;
-        Ok(Message::Text(json.into()))
-    }
-}
-
-impl TryFrom<Message> for AppMessage {
-    type Error = serde_json::Error;
-
-    fn try_from(value: Message) -> Result<Self, Self::Error> {
-        match value {
-            Message::Text(val) => {
-                let app_msg: AppMessage = serde_json::from_str(&val)?;
-                return Ok(app_msg);
-            }
-            _ => return Err(serde::de::Error::custom("Expected text message")),
-        }
-    }
 }
 
 impl TryFrom<WireMessage> for Message {

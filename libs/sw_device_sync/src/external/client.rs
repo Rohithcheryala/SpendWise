@@ -8,7 +8,7 @@ use tokio_tungstenite::tungstenite;
 // client.rs
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    let ch = sw_device_sync::new_client::connect("ws://127.0.0.1:9001").await?;
+    let ch = sw_device_sync::client::connect("ws://127.0.0.1:9001").await?;
     let handler_connection = ch.clone();
 
     tokio::spawn(async move {
