@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use sw_core::category::{GetAllCategoriesRequest, GetAllCategoriesResponse};
+use sw_core::api::category::{GetAllCategoriesRequest, GetAllCategoriesResponse};
 use tokio_tungstenite::tungstenite::{self, Message};
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, PartialOrd, Eq, Ord, Hash, Clone)]

@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use sw_core::category::{GetAllCategoriesRequest, get_all_categories};
+use sw_core::{api::category::GetAllCategoriesRequest, store::categories::get_all_categories};
 use sw_device_sync::protocol::{AppRequest, AppResponse, WireMessage};
 use tokio_tungstenite::tungstenite;
 
