@@ -18,11 +18,13 @@ pub enum WireMessage {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum AppRequest {
     GetAllCategories(GetAllCategoriesRequest),
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum AppResponse {
     GetAllCategories(GetAllCategoriesResponse),
 }

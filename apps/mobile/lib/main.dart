@@ -1,8 +1,7 @@
-// The original content is temporarily commented out to allow generating a self-contained demo - feel free to uncomment later.
-
 import 'package:flutter/material.dart';
 import 'package:mobile/src/rust/api.dart';
 import 'package:mobile/src/rust/frb_generated.dart';
+import 'package:mobile/src/screens/device_sync_screen.dart';
 
 Future<void> main() async {
   await RustLib.init();
@@ -15,14 +14,12 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: const Text('flutter_rust_bridge quickstart')),
-        body: Center(
-          child: Text(
-            'Action: Call Rust `greet("Tom")`\nResult: `${greet3(name: "Tom")}`',
-          ),
-        ),
+      title: 'SpendWise',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
       ),
+      home: const DeviceSyncScreen(),
     );
   }
 }

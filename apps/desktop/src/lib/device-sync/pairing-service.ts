@@ -3,7 +3,8 @@
 // Real backend adapter for the device-pairing flow, wired to Tauri commands
 // and events implemented in `src-tauri/src/lib.rs` (sw_device_sync backend).
 
-import { invoke, listen } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { Readable, Writable } from "svelte/store";
 import { get, writable } from "svelte/store";
 import type { QrPayload } from "./qr";
