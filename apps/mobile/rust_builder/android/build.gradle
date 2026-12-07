@@ -51,6 +51,6 @@ android {
 
 apply from: "../cargokit/gradle/plugin.gradle"
 cargokit {
-    manifestDir = "../../rust"
+    manifestDir = new File(projectDir, "../../../../libs/sw_flutter_bridge").canonicalPath
     libname = "rust_lib_mobile"
 }

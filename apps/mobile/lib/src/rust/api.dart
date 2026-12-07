@@ -11,3 +11,30 @@ String greet3({required String name}) =>
 
 Future<int> rustAdd({required int a, required int b}) =>
     RustLib.instance.api.crateApiRustAdd(a: a, b: b);
+
+Future<int> connectToDevice({required String address}) =>
+    RustLib.instance.api.crateApiConnectToDevice(address: address);
+
+Future<String> sendRequest({
+  required int connId,
+  required String requestJson,
+}) => RustLib.instance.api.crateApiSendRequest(
+  connId: connId,
+  requestJson: requestJson,
+);
+
+Future<String> nextRequest({required int connId}) =>
+    RustLib.instance.api.crateApiNextRequest(connId: connId);
+
+Future<void> respondToRequest({
+  required int connId,
+  required String requestJson,
+  required String responseJson,
+}) => RustLib.instance.api.crateApiRespondToRequest(
+  connId: connId,
+  requestJson: requestJson,
+  responseJson: responseJson,
+);
+
+Future<void> closeConnection({required int connId}) =>
+    RustLib.instance.api.crateApiCloseConnection(connId: connId);

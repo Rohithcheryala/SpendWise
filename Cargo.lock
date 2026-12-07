@@ -724,11 +724,15 @@ dependencies = [
 name = "desktop"
 version = "0.1.0"
 dependencies = [
+ "local_ipaddress",
  "serde",
  "serde_json",
+ "sw_core",
+ "sw_device_sync",
  "tauri",
  "tauri-build",
  "tauri-plugin-shell",
+ "tokio",
 ]
 
 [[package]]
@@ -2056,6 +2060,12 @@ name = "litemap"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
+
+[[package]]
+name = "local_ipaddress"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6a104730949fbc4c78e4fa98ed769ca0faa02e9818936b61032d2d77526afa9"
 
 [[package]]
 name = "lock_api"
@@ -3552,7 +3562,10 @@ name = "sw_flutter_bridge"
 version = "0.1.0"
 dependencies = [
  "flutter_rust_bridge",
+ "once_cell",
+ "serde_json",
  "sw_core",
+ "sw_device_sync",
 ]
 
 [[package]]

@@ -1,17 +1,12 @@
 // apps/desktop/src/lib/device-sync/pairing-service.ts
-
-// Mock backend for the device-pairing flow.
 //
-// This is a temporary stand-in for the Rust WebSocket backend. All real
-// backend operations — start/stop server, QR connection details, and the
-// phone-connected / phone-disconnected events — are simulated here behind a
-// small interface so the UI can be built and reviewed without the native
-// layer. When the Tauri commands and events exist, this service is replaced
-// by a thin adapter; the UI layer does not change.
+// Real backend adapter for the device-pairing flow, wired to Tauri commands
+// and events implemented in `src-tauri/src/lib.rs` (sw_device_sync backend).
 
+import { invoke, listen } from "@tauri-apps/api/core";
 import type { Readable, Writable } from "svelte/store";
 import { get, writable } from "svelte/store";
-import { mockConnectionDetails, type QrPayload } from "./qr";
+import type { QrPayload } from "./qr";
 
 export type PairingStatus =
   | "idle"
@@ -35,7 +30,7 @@ export interface PairingStateWaiting {
 }
 export interface PairingStateConnected {
   status: "connected";
-  /** Name of the connected phone (mock value until the backend provides it). */
+  /** Name of the connected phone. */
   phoneName: string;
   connectedAt: number;
 }
@@ -66,26 +61,24 @@ export interface PairingService {
   disconnect(): Promise<void>;
 }
 
-// Mock timing. Replaced by real backend events later.
-const MOCK_SERVER_START_MS = 1200;
-const MOCK_PHONE_CONNECT_MS = 4000;
-// Share of mock connection attempts that fail, so the failure path can be reviewed.
-const MOCK_FAILURE_CHANCE = 0.15;
+const PAIRING_PORT = 7878;
 
-const MOCK_PHONE_NAME = "Android Phone";
-
-export class MockPairingService implements PairingService {
+export class RealPairingService implements PairingService {
   private _state: Writable<PairingState> = writable({ status: "idle" });
   readonly state: Readable<PairingState> = this._state;
 
-  private timer: ReturnType<typeof setTimeout> | null = null;
+  private unsubscribe: (() => void) | null = null;
 
   get current(): PairingState {
     return get(this._state);
   }
 
+  private setState(partial: Partial<PairingState> & { status: PairingState["status"] }) {
+    this._state.set({ ...this.current, ...partial });
+  }
+
   async start(): Promise<void> {
-    this.cancelTimer();
+    this.cancelListener();
     if (
       this.current.status !== "idle" &&
       this.current.status !== "failed" &&
@@ -96,86 +89,96 @@ export class MockPairingService implements PairingService {
 
     this._state.set({ status: "starting" });
 
-    // Mock: start the WebSocket server.
-    await this.sleep(MOCK_SERVER_START_MS);
-    // Read the state into a local after the await so control-flow narrowing
-    // stays sound across the suspension point.
-    const afterStart = this.current;
-    if (afterStart.status === "cancelled") {
-      return; // cancelled while the server was starting
-    }
+    try {
+      // Start the WebSocket server on the desktop; returns ws://<ip>:<port>.
+      const serverUrl: string = await invoke("start_pairing_server", {
+        port: PAIRING_PORT,
+      });
 
-    const payload = mockConnectionDetails();
-    this._state.set({ status: "waiting", payload, startedAt: Date.now() });
+      const url = new URL(serverUrl);
+      const payload: QrPayload = {
+        device_name: "Desktop",
+        ip: url.hostname,
+        port: parseInt(url.port, 10),
+        protocol: "ws",
+      };
 
-    // Mock: the phone connects (or fails) after a delay. The real backend
-    // emits phone-connected / phone-disconnected events instead.
-    await this.sleep(MOCK_PHONE_CONNECT_MS);
-    const afterWait = this.current;
-    if (afterWait.status === "cancelled") {
-      return; // cancelled while waiting
-    }
+      this._state.set({
+        status: "waiting",
+        payload,
+        startedAt: Date.now(),
+      });
 
-    if (Math.random() < MOCK_FAILURE_CHANCE) {
+      // Listen for the phone-connected event emitted by the Rust backend.
+      this.unsubscribe = await listen("device-sync:connected", () => {
+        if (this.current.status === "waiting" || this.current.status === "starting") {
+          this._state.set({
+            status: "connected",
+            phoneName: "Android Phone",
+            connectedAt: Date.now(),
+          });
+        }
+      });
+
+      // Listen for server errors.
+      await listen("device-sync:error", (event) => {
+        const error = (event.payload as { error?: string })?.error;
+        if (this.current.status === "waiting" || this.current.status === "starting") {
+          this._state.set({
+            status: "failed",
+            error: error ?? "Pairing server failed to start",
+          });
+        }
+      });
+    } catch (err) {
       this._state.set({
         status: "failed",
-        error:
-          "Connection timed out. Make sure your phone is on the same Wi-Fi " +
-          "network and try again.",
-      });
-    } else {
-      this._state.set({
-        status: "connected",
-        phoneName: MOCK_PHONE_NAME,
-        connectedAt: Date.now(),
+        error: err instanceof Error ? err.message : String(err),
       });
     }
   }
 
   async stop(): Promise<void> {
-    this.cancelTimer();
+    this.cancelListener();
     const state = this.current;
     if (state.status === "idle") {
       return;
     }
     if (state.status === "connected") {
-      // Treating cancel from a connected session as a disconnect.
       await this.disconnect();
       return;
     }
 
-    this._state.set({ status: "cancelled" });
-
-    // Briefly show the cancelled state so the user sees the acknowledgement.
-    await this.sleep(600);
-    if (this.current.status === "cancelled") {
-      this._state.set({ status: "idle" });
+    try {
+      await invoke("stop_pairing_server");
+    } catch {
+      // ignore errors while stopping
     }
+
+    this._state.set({ status: "cancelled" });
   }
 
   async disconnect(): Promise<void> {
-    this.cancelTimer();
+    this.cancelListener();
     if (this.current.status !== "connected") {
       return;
     }
 
-    // Mock: drop the connection to the phone.
-    await this.sleep(400);
+    try {
+      await invoke("stop_pairing_server");
+    } catch {
+      // ignore
+    }
+
     this._state.set({ status: "idle" });
   }
 
-  private sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => {
-      this.timer = setTimeout(resolve, ms);
-    });
-  }
-
-  private cancelTimer(): void {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
+  private cancelListener(): void {
+    if (this.unsubscribe) {
+      this.unsubscribe();
+      this.unsubscribe = null;
     }
   }
 }
 
-export const pairingService = new MockPairingService();
+export const pairingService = new RealPairingService();
